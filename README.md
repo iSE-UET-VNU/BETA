@@ -85,6 +85,7 @@ similarity:
 transfer:
   top_k: 1          # K - behaviorally similar datasets retrieved
   top_h: 3          # H - transferred pipelines per neighbor
+  top_h_ties: equal # also keep pipelines whose score equals the H-th best (none: exactly H)
 
 aco:
   n_ants: 20
@@ -94,6 +95,7 @@ aco:
   evaporation: 0.2
   elite_size: 3
   update_strategy: linear   # Eq. 13 (default) | exponential | rank | uniform
+  time_budget: 300          # seconds for the whole search; null = no limit
 
 split:
   val_ratio: 0.2
@@ -102,12 +104,22 @@ split:
 
 proxy_model: logreg
 downstream_evaluator: proxy   # proxy | autogluon
+autogluon_time_limit: 300     # seconds for the final AutoGluon fit (scored on the test rows)
+select_time_limit: 60         # seconds for each of Eq. 14's two AutoGluon fits
 seed: 42
 ```
 
 `transfer.top_k: 1` retrieves a single neighbor; if that neighbor's top pipelines are tied in score
 the transferred prior is uninformative. Raise it (`--set transfer.top_k=5`) for a more
 discriminative prior.
+
+**BETA's design settings.** The search stops after `aco.time_budget` seconds (300). Eq. 14 picks between the
+searched and the transferred pipeline with two AutoGluon fits of `select_time_limit` seconds each (60); the
+winner's final fit gets `autogluon_time_limit` seconds (300). The top H pipelines of a neighbor also keep every
+pipeline tied with the H-th best score (`transfer.top_h_ties: equal`), so the order of tied rows in the matrix
+does not decide what is transferred. Earlier versions of this repository had no search limit, gave Eq. 14's
+fits 300 s and kept exactly H rows; to run those settings add
+`--set aco.time_budget=none --set select_time_limit=300 --set transfer.top_h_ties=none`.
 
 ## Usage
 
@@ -186,7 +198,9 @@ resumes where it stopped.
 
 Every table runs through `experiments/run_rq1.py` (one line per dataset, seed and method; `--predictions`
 also stores the test predictions, so accuracy and macro-F1 are both available). Each RQ2/RQ3 variant
-changes one setting with `--set`; everything else stays at the defaults of `configs/default.yaml`:
+changes one setting with `--set`; everything else stays at the defaults of `configs/default.yaml`, which
+are BETA's design settings (see Configuration; add the three `--set` flags given there to run the settings
+of earlier versions of this repository):
 
 ```bash
 IDS="1066 1047 862 40663 1054 876 18 1520 1548 378 1485 14 27 44956 1037 42932 40668 1471 100000 42165 41027 41671 1046 46597 30 802 722 40922 1119 1497"
@@ -203,9 +217,55 @@ $RUN --datasets <ids> --arms beta --metric f1_macro --set transfer.top_k=3 --out
 ```
 
 The other optimizers of Table 7 use the same proxy and the same budget (`aco.n_ants` x `aco.n_iterations`
-evaluations); `--set aco.time_budget=<seconds>` caps BETA's search time. `experiments/save_splits.py`
+evaluations); `aco.time_budget` (300 s, `--set aco.time_budget=none` for no limit) caps BETA's search time. `experiments/save_splits.py`
 writes (or checks) the train/validation/test splits of each dataset and seed, so other methods can be run
 on exactly the same rows.
+
+## T-wise reference set
+
+`assets/twise/tw3n.json` is a second set of reference pipelines: 180 pipelines in 5 blocks of 36, built so
+that every combination of options of any 3 of the 6 steps appears at least once in the 180, and every
+combination of any 2 steps appears in block 1 alone. Each block uses every option of every step equally often
+(+-1). Level L of the set is blocks 1..L (36 L pipelines). Each pipeline is scored on the 848 library datasets
+(`assets/twise/library_columns.json`; 849 columns because dataset 40685 is in the library twice) with BETA's
+own AutoGluon scorer at 60 s, one 75/25 split, seed 0.
+
+Level 1 is ready to use: `assets/twise/level1/` holds its matrix, its 36 pipelines and its similarity encoder,
+and `assets/twise/rows/block1.jsonl` holds the scoring rows the matrix was built from.
+
+```bash
+# BETA with the level-1 reference set on the 30 evaluation datasets (same IDS as above)
+python experiments/run_rq1.py --datasets $IDS --data-dir data/eval --seeds 0 1 2 3 4 --arms beta \
+    --kb assets/twise/level1 --out results/twise/level1_beta.jsonl
+```
+
+```python
+model = BETA.from_pretrained(kb_dir="assets/twise/level1")
+```
+
+Higher levels need blocks 2..L scored first. Each step is its own command and can run on other machines:
+
+```bash
+# 1. score block 2 on the library, split over 8 machines (shard 0/8 .. 7/8); a rerun resumes
+python experiments/twise/score_pipelines.py --block 2 --library --shard 0/8 --out results/twise/b2_s0.jsonl
+# 2. build level 2 = blocks 1 and 2; refuses to write when a library dataset has no row for a block
+python experiments/twise/build_matrix.py --level 2 --rows assets/twise/rows/block1.jsonl results/twise/b2_*.jsonl \
+    --out assets/twise/level2
+# 3. train the encoder of level 2 (about 5 minutes on a CPU)
+python experiments/twise/train_encoder.py --kb assets/twise/level2
+# 4. run BETA with it
+python experiments/run_rq1.py --datasets $IDS --data-dir data/eval --seeds 0 1 2 3 4 --arms beta \
+    --kb assets/twise/level2 --out results/twise/level2_beta.jsonl
+```
+
+`build_matrix.py` reads the row files in the order given: a later ok row of the same block and dataset
+replaces an earlier one, an error row never replaces an ok row. A dataset whose download failed has an error
+row; score it again (`--datasets <id>`) into a new file and list that file last. Each output folder gets a
+`SHA256.json` with the checksums and the number of empty cells. The `code` field of the shipped block-1 rows
+is the checksum of the scorer copy that wrote them. Three copies did; they score the same way and differ only
+in how a failed download is fetched again: `tw:2e32b4e114d7` (840 ok rows and the 13 failed downloads, no
+second try), `tw:af8674b08426` (3 rows) and `tw:87523730a6c4` (5 rows; the full download resumed after each
+break, as `score_pipelines.py` does, which changes only file paths and command-line options).
 
 ## Status
 
