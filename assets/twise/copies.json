@@ -1,0 +1,330 @@
+{
+ "rule": "the fixed list of library datasets that are copies of an evaluation dataset.\nRule (a): same OpenML name after lowercasing and treating '-' and '_' alike, any version (binarised versions included).\nRule (b), documented shared objects: every mfeat-* dataset (the same 2,000 handwritten digits) for mfeat-fourier 14 and\nmfeat-morphological 18; adult (adult-census 1119 is a part of adult); kc1-top5 (the same 145 kc1 classes as kc1-binary 1066).\nRelated but different data stays in the library and is disclosed: ipums_la_97/98, the Friedman fri_c* family, robot-failures-lp1..4,\nautoUniv, kc1, house_8L/16H.",
+ "ids": [
+  "12",
+  "16",
+  "20",
+  "22",
+  "25",
+  "179",
+  "183",
+  "682",
+  "720",
+  "962",
+  "971",
+  "978",
+  "995",
+  "1018",
+  "1020",
+  "1021",
+  "1022",
+  "1045",
+  "1525",
+  "1526",
+  "1557",
+  "1590",
+  "40979"
+ ],
+ "detail": {
+  "1045": [
+   {
+    "eval": 1066,
+    "eval_name": "kc1-binary",
+    "name": "kc1-top5",
+    "rule": "b: the same 145 kc1 classes"
+   }
+  ],
+  "682": [
+   {
+    "eval": 862,
+    "eval_name": "sleuth_ex2016",
+    "name": "sleuth_ex2016",
+    "rule": "a: same name"
+   }
+  ],
+  "12": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-factors",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-factors",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "16": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-karhunen",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-karhunen",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "20": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-pixel",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-pixel",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "22": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-zernike",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-zernike",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "962": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-morphological",
+    "rule": "a: same name"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-morphological",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "971": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-fourier",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-fourier",
+    "rule": "a: same name"
+   }
+  ],
+  "978": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-factors",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-factors",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "995": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-zernike",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-zernike",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "1020": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-karhunen",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-karhunen",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "1022": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-pixel",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-pixel",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "40979": [
+   {
+    "eval": 18,
+    "eval_name": "mfeat-morphological",
+    "name": "mfeat-pixel",
+    "rule": "b: mfeat, the same 2,000 digits"
+   },
+   {
+    "eval": 14,
+    "eval_name": "mfeat-fourier",
+    "name": "mfeat-pixel",
+    "rule": "b: mfeat, the same 2,000 digits"
+   }
+  ],
+  "1018": [
+   {
+    "eval": 378,
+    "eval_name": "ipums_la_99-small",
+    "name": "ipums_la_99-small",
+    "rule": "a: same name"
+   }
+  ],
+  "25": [
+   {
+    "eval": 27,
+    "eval_name": "colic",
+    "name": "colic",
+    "rule": "a: same name"
+   }
+  ],
+  "183": [
+   {
+    "eval": 44956,
+    "eval_name": "abalone",
+    "name": "abalone",
+    "rule": "a: same name"
+   }
+  ],
+  "720": [
+   {
+    "eval": 44956,
+    "eval_name": "abalone",
+    "name": "abalone",
+    "rule": "a: same name"
+   }
+  ],
+  "1557": [
+   {
+    "eval": 44956,
+    "eval_name": "abalone",
+    "name": "abalone",
+    "rule": "a: same name"
+   }
+  ],
+  "1021": [
+   {
+    "eval": 30,
+    "eval_name": "page-blocks",
+    "name": "page-blocks",
+    "rule": "a: same name"
+   }
+  ],
+  "179": [
+   {
+    "eval": 1119,
+    "eval_name": "adult-census",
+    "name": "adult",
+    "rule": "b: adult-census is a part of adult"
+   }
+  ],
+  "1590": [
+   {
+    "eval": 1119,
+    "eval_name": "adult-census",
+    "name": "adult",
+    "rule": "b: adult-census is a part of adult"
+   }
+  ],
+  "1525": [
+   {
+    "eval": 1497,
+    "eval_name": "wall-robot-navigation",
+    "name": "wall-robot-navigation",
+    "rule": "a: same name"
+   }
+  ],
+  "1526": [
+   {
+    "eval": 1497,
+    "eval_name": "wall-robot-navigation",
+    "name": "wall-robot-navigation",
+    "rule": "a: same name"
+   }
+  ]
+ },
+ "in_shipped_library": [
+  "12",
+  "16",
+  "20",
+  "22",
+  "25",
+  "179",
+  "183",
+  "682",
+  "720",
+  "962",
+  "971",
+  "978",
+  "995",
+  "1018",
+  "1020",
+  "1021",
+  "1022",
+  "1045",
+  "1525",
+  "1526",
+  "1557",
+  "1590",
+  "40979"
+ ],
+ "in_v2_matrix": [
+  "12",
+  "16",
+  "20",
+  "22",
+  "25",
+  "179",
+  "183",
+  "682",
+  "720",
+  "962",
+  "971",
+  "978",
+  "995",
+  "1018",
+  "1020",
+  "1021",
+  "1022",
+  "1045",
+  "1525",
+  "1526",
+  "1557",
+  "1590",
+  "40979"
+ ]
+}
