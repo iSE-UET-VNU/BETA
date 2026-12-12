@@ -46,8 +46,11 @@ class SimilarityConfig:
 
 @dataclass
 class TransferConfig:
-    top_k: int = 1 
-    top_h: int = 3 
+    top_k: int = 1
+    top_h: int = 3
+    # "equal": the top H of each neighbour also keeps every pipeline whose score equals the H-th best score (a pipeline as
+    #          good as one that is kept is not dropped by the order of the rows); "none": exactly the first H rows.
+    top_h_ties: str = "equal"
 
 
 @dataclass
@@ -59,7 +62,7 @@ class ACOConfig:
     evaporation: float = 0.2  
     elite_size: int = 3  
     update_strategy: str = "linear"  # "linear" (paper Eq. 13) | "exponential" | "rank" | "uniform"
-    time_budget: Optional[float] = None  # seconds for the whole search; None = no limit
+    time_budget: Optional[float] = 300  # seconds for the whole search; None = no limit
 
 
 @dataclass
@@ -108,7 +111,8 @@ class BETAConfig:
     downstream_evaluator: str = "proxy"  # "proxy" | "autogluon"
     eval_metric: str = "accuracy"  # "accuracy" | "f1_macro"
     query_metafeatures: str = "non_test"  # "non_test" (train + validation rows only) | "lookup" (full-dataset table)
-    autogluon_time_limit: int = 300  # seconds for downstream AutoGluon fit
+    autogluon_time_limit: int = 300  # seconds for downstream AutoGluon fit (the final model scored on the test rows)
+    select_time_limit: int = 60  # seconds for EACH of Eq. 14's two AutoGluon fits (P_search vs P_trans on the validation rows)
     seed: int = 42
 
     @classmethod
@@ -131,6 +135,7 @@ class BETAConfig:
         cfg.eval_metric = raw.get("eval_metric", cfg.eval_metric)
         cfg.query_metafeatures = raw.get("query_metafeatures", cfg.query_metafeatures)
         cfg.autogluon_time_limit = raw.get("autogluon_time_limit", cfg.autogluon_time_limit)
+        cfg.select_time_limit = raw.get("select_time_limit", cfg.select_time_limit)
         cfg.seed = raw.get("seed", cfg.seed)
         return cfg
 
@@ -145,6 +150,8 @@ class BETAConfig:
 
 
 def _coerce(value: str, target_type: type | None = None) -> Any:
+    if target_type is not str and value.strip().lower() in {"none", "null"}:  # --set aco.time_budget=none: no limit
+        return None
     if target_type is bool:
         return value.strip().lower() in {"1", "true", "yes"}
     if target_type in (int, float):

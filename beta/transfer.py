@@ -30,14 +30,23 @@ def top_k_neighbors(similarities: Sequence[Tuple[str, float]], top_k: int) -> Li
     return list(similarities[: max(1, top_k)])
 
 
-def top_h_pipelines(performance_matrix: pd.DataFrame, neighbors: Sequence[Tuple[str, float]], top_h: int) -> Dict[str, List[Tuple[str, float]]]:
-    """P^H_i: the H highest-scoring reference pipelines for each retrieved neighbor"""
+def top_h_pipelines(performance_matrix: pd.DataFrame, neighbors: Sequence[Tuple[str, float]], top_h: int,
+                    ties: str = "none") -> Dict[str, List[Tuple[str, float]]]:
+    """P^H_i: the H highest-scoring reference pipelines for each retrieved neighbor.
+    ties="equal" also keeps every pipeline whose score equals the H-th best (1e-9 absorbs float parsing only), so with
+    ties the set can hold more than H; without a tie at the H-th place it is the same H pipelines. ties="none": exactly H."""
+    if ties not in ("none", "equal"):
+        raise ValueError(f"ties={ties!r}; expected 'none' or 'equal'")
     result: Dict[str, List[Tuple[str, float]]] = {}
     for dataset_id, _sim in neighbors:
         if dataset_id not in performance_matrix.columns:
             continue
         scores = pd.to_numeric(performance_matrix[dataset_id], errors="coerce").dropna().sort_values(ascending=False)
-        result[dataset_id] = list(scores.head(max(1, top_h)).items())
+        h = max(1, top_h)
+        if ties == "equal" and len(scores) > h:
+            result[dataset_id] = list(scores[scores >= scores.iloc[h - 1] - 1e-9].items())
+        else:
+            result[dataset_id] = list(scores.head(h).items())
     return result
 
 

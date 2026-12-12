@@ -9,6 +9,7 @@ similarity:
 transfer:
   top_k: 1                # K: retrieved similar datasets
   top_h: 3                # H: transferred pipelines per neighbor
+  top_h_ties: equal       # equal: also keep pipelines whose score equals the H-th best | none: exactly H rows
 
 aco:
   n_ants: 20               # M: number of ants
@@ -18,7 +19,7 @@ aco:
   evaporation: 0.2       
   elite_size: 3               # top-K pipelines reinforced per iteration
   update_strategy: linear      # linear (paper Eq. 13, default) | exponential | rank | uniform
-  time_budget: null            # seconds for the whole search; null = no limit
+  time_budget: 300             # seconds for the whole search; null = no limit
 
 split:
   val_ratio: 0.2
@@ -30,5 +31,6 @@ search_evaluator: proxy         # proxy (lightweight LR search) | autogluon
 downstream_evaluator: proxy     # proxy | autogluon (final selection & test score)
 eval_metric: accuracy           # accuracy | f1_macro
 query_metafeatures: non_test    # non_test (train + validation rows only) | lookup (full-dataset OpenML table)
-autogluon_time_limit: 300       # seconds for downstream AutoGluon fit
+autogluon_time_limit: 300       # seconds for the final AutoGluon fit scored on the test rows
+select_time_limit: 60           # seconds for each of Eq. 14's two AutoGluon fits (P_search vs P_trans)
 seed: 42
