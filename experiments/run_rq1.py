@@ -36,6 +36,13 @@ ROOT = Path(__file__).resolve().parent.parent
 ARMS = ("beta", "default")
 
 
+def kb_fingerprint(kb_dir) -> str:
+    """'<folder>:<sha-256 of matrix + pipelines + encoder bytes, 12>' of the reference set the run used."""
+    d = Path(kb_dir) if kb_dir else ROOT / "assets"
+    data = b"".join((d / f).read_bytes() for f in ("performance_matrix.csv", "reference_pipelines.json", "similarity_encoder.pt"))
+    return f"{d.name}:{hashlib.sha256(data).hexdigest()[:12]}"
+
+
 def code_fingerprint() -> str:
     """HEAD plus a hash of any uncommitted change under beta/ or experiments/, so results name the exact code."""
     def git(*args):
@@ -206,9 +213,9 @@ def run(args: argparse.Namespace) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     pause_file = out.parent / "PAUSE"
     finished = done_keys(out, args.retry_errors)
-    model = BETA.from_pretrained()
+    model = BETA.from_pretrained(kb_dir=args.kb)
     meta = {
-        "code": code_fingerprint(), "autogluon": autogluon.tabular.__version__,
+        "code": code_fingerprint(), "kb": kb_fingerprint(args.kb), "autogluon": autogluon.tabular.__version__,
         "python": platform.python_version(), "machine": f"{platform.machine()} x{os.cpu_count()}",
         "time_limit": args.time_limit, "metric": args.metric, "overrides": args.set or [],
     }
@@ -327,6 +334,9 @@ def main() -> None:
                         help="local time window in which no run may be in progress (repeatable)")
     parser.add_argument("--margin-minutes", type=int, default=40,
                         help="do not start a run this many minutes before a quiet window")
+    parser.add_argument("--kb", type=Path, default=None,
+                        help="reference set folder (performance_matrix.csv, reference_pipelines.json, similarity_encoder.pt), "
+                             "e.g. assets/twise/level1; default: assets/")
     parser.add_argument("--out", default="results/rq1.jsonl")
     parser.add_argument("--splits-dir", type=Path, default=None,
                         help="saved splits to reuse and check (default: <out folder>/splits)")
