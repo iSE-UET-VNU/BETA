@@ -54,10 +54,18 @@ def aggregate_heuristics(
     top_h: Mapping[str, Sequence[Tuple[str, float]]],
     pipeline_configs: Sequence[Mapping[str, Any]],
     operators: Mapping[str, Sequence[str]],
+    performance_matrix: Optional[pd.DataFrame] = None,
 ) -> Dict[str, np.ndarray]:
-    """eta_{s,o} = Avg(S(p) : p_s = o) over the transferred set P_trans"""
+    """eta_{s,o} = Avg(S(p) : p_s = o) over the transferred set P_trans.
+
+    An option o of step s that no pipeline in P_trans uses has no average. With `performance_matrix` (the measured library
+    matrix) it gets the mean measured score of every reference pipeline with p_s = o on the retrieved neighbours' columns, so
+    two absent options are told apart by the neighbours' own data. Without it, or when no such score exists, it gets the
+    step's lowest observed value (the behaviour before 2026-12-16, transfer.absent_eta = "step_min")."""
     cfg_by_name = {str(cfg["name"]): cfg for cfg in pipeline_configs}
     transferred = [(name, score) for records in top_h.values() for name, score in records]
+    columns = [d for d in top_h if performance_matrix is not None and d in performance_matrix.columns]
+    measured = [pd.to_numeric(performance_matrix[d], errors="coerce") for d in columns] if columns else []
 
     eta: Dict[str, np.ndarray] = {}
     for step, step_operators in operators.items():
@@ -69,10 +77,31 @@ def aggregate_heuristics(
             ]
             if scores:
                 values[idx] = float(np.mean(scores))
+                continue
+            column_scores = [float(v) for col in measured for name, v in col.items()
+                             if np.isfinite(v) and cfg_by_name.get(str(name), {}).get(step) == operator]
+            if column_scores:
+                values[idx] = float(np.mean(column_scores))
         observed = values[np.isfinite(values)]
         values[~np.isfinite(values)] = float(np.min(observed)) if observed.size else 1.0
         eta[step] = values
     return eta
+
+
+def library_mean_scores(performance_matrix: pd.DataFrame) -> pd.Series:
+    """Each reference pipeline's mean measured score over the library datasets (empty cells left out)."""
+    return performance_matrix.apply(pd.to_numeric, errors="coerce").mean(axis=1, skipna=True)
+
+
+def rank_pipelines(scores: pd.Series, library_mean: Optional[pd.Series] = None) -> List[Tuple[str, float]]:
+    """(name, score) of one neighbour's column, best first. Equal scores: the pipeline with the higher library-wide mean
+    score first, then the name (transfer.tie_break = "library_mean"); without library_mean the rows keep their order
+    (transfer.tie_break = "row_order", the behaviour before 2026-12-16, where the first row of a tie always won)."""
+    items = [(str(n), float(v)) for n, v in scores.items() if np.isfinite(v)]
+    if library_mean is None:
+        return sorted(items, key=lambda item: -item[1])
+    lib = {str(n): float(v) for n, v in library_mean.items()}
+    return sorted(items, key=lambda item: (-item[1], -lib.get(item[0], -np.inf), item[0]))
 
 
 def normalize_with_floor(raw_eta: Mapping[str, np.ndarray], floor: float = 0.05) -> Dict[str, np.ndarray]:

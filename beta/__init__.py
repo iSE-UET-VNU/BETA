@@ -14,7 +14,7 @@ from .config import (
     BETAConfig, CROSS_FEATURE_STEPS, OPERATORS, DEFAULT_METAFEATURES, DEFAULT_PERFORMANCE_MATRIX,
     DEFAULT_REFERENCE_PIPELINES, DEFAULT_SIMILARITY_ENCODER,
 )
-from .data import Dataset, load_openml, split_train_val_test
+from .data import Dataset, load_openml, split_indices, split_train_val_test
 from .knowledge import ReferenceLibrary, normalize_id
 from .similarity import SimilarityEncoder, behavioral_similarity
 
@@ -95,9 +95,18 @@ class BETA:
         X_train, y_train, X_val, y_val, X_test, y_test = split_train_val_test(
             dataset.X, dataset.y, cfg.split.val_ratio, cfg.split.test_ratio, cfg.seed, stratify=cfg.split.stratify,
         )
+        # m(D_new) from the train + validation rows in the dataset's own row order (AutoCorrelation reads the order); the
+        # same rows as X_train + X_val, recomputed with split_train_val_test's own call. non_test_v1 keeps its old input
+        # (training rows, then validation rows) so the earlier results stay reproducible.
+        if cfg.query_metafeatures == "non_test_v1":
+            X_seen, y_seen = pd.concat([X_train, X_val]), pd.concat([y_train, y_val])
+        else:
+            train_idx, val_idx, _ = split_indices(dataset.y, cfg.split.val_ratio, cfg.split.test_ratio, cfg.seed, cfg.split.stratify)
+            non_test = np.sort(np.concatenate([train_idx, val_idx]))
+            X_seen, y_seen = dataset.X.iloc[non_test], dataset.y.iloc[non_test]
         query_meta = metafeatures.query_metafeatures(
             cfg.query_metafeatures, normalize_id(dataset.id), self.library.metafeatures_full,
-            dataset.X, dataset.y, pd.concat([X_train, X_val]), pd.concat([y_train, y_val]), seed=cfg.seed,
+            dataset.X, dataset.y, X_seen, y_seen, seed=cfg.seed,
         )
         query_scaled = self._scale_query(query_meta)
 
@@ -186,8 +195,24 @@ class BETA:
         # Eq. 11 averages over the neighbor's known S(D,P); the imputed matrix fills the (real)
         # gaps in our performance matrix so a sparsely-measured K=1 neighbor doesn't zero out eta.
         top_h = transfer.top_h_pipelines(self.library.performance_matrix_imputed, neighbors, cfg.top_h, ties=cfg.top_h_ties)
-        raw_eta = transfer.aggregate_heuristics(top_h, self.pipeline_configs, OPERATORS)
+        if cfg.absent_eta not in ("column", "step_min"):
+            raise ValueError(f"transfer.absent_eta={cfg.absent_eta!r}; expected 'column' or 'step_min'")
+        raw_eta = transfer.aggregate_heuristics(
+            top_h, self.pipeline_configs, OPERATORS,
+            performance_matrix=self.library.performance_matrix if cfg.absent_eta == "column" else None,
+        )
         return neighbors, transfer.normalize_with_floor(raw_eta)
+
+    def _library_mean(self) -> Optional[pd.Series]:
+        """The tie-break of P_trans (transfer.tie_break): None keeps the reference set's row order."""
+        rule = self.config.transfer.tie_break
+        if rule not in ("library_mean", "row_order"):
+            raise ValueError(f"transfer.tie_break={rule!r}; expected 'library_mean' or 'row_order'")
+        if rule == "row_order":
+            return None
+        if getattr(self, "_library_mean_cache", None) is None:
+            self._library_mean_cache = transfer.library_mean_scores(self.library.performance_matrix)
+        return self._library_mean_cache
 
     def _runnable_transferred_pipeline(self, neighbors, options, X_train, y_train, X_val) -> Dict[str, Any]:
         """The neighbours' reference pipelines in knowledge-base order (best first, as _best_transferred_pipeline);
@@ -199,7 +224,9 @@ class BETA:
             if scores.empty:
                 scores = self.library.performance_matrix_imputed[dataset_id]
             ranked += [(name, float(score)) for name, score in scores.items() if np.isfinite(score)]
-        for name, _score in sorted(ranked, key=lambda item: -item[1]):
+        lib = self._library_mean()
+        order = (lambda item: -item[1]) if lib is None else (lambda item: (-item[1], -float(lib.get(item[0], -np.inf)), str(item[0])))
+        for name, _score in sorted(ranked, key=order):
             config = restrict(dict(cfg_by_name[name]), options)
             if runs_on_training_rows(config, X_train, y_train, X_val):
                 return config
@@ -208,13 +235,16 @@ class BETA:
     def _best_transferred_pipeline(self, neighbors) -> Dict[str, Any]:
         # Eq. 14's P_trans is one pipeline taken wholesale: prefer an actually-measured score over
         # an imputed one, since an imputed value here would fabricate the winning pipeline itself.
+        # Ties for the best score are broken by transfer.tie_break (rank_pipelines); across neighbours a strictly higher
+        # score wins, an equal one is kept from the earlier (more similar) neighbour.
         best_name, best_score = None, -np.inf
         cfg_by_name = {c["name"]: c for c in self.pipeline_configs}
+        lib = self._library_mean()
         for dataset_id, _sim in neighbors:
             scores = pd.to_numeric(self.library.performance_matrix[dataset_id], errors="coerce").dropna()
             if scores.empty:
                 scores = self.library.performance_matrix_imputed[dataset_id]
-            name, score = scores.idxmax(), scores.max()
+            name, score = transfer.rank_pipelines(scores, lib)[0]
             if score > best_score:
                 best_name, best_score = name, score
         return dict(cfg_by_name[best_name])

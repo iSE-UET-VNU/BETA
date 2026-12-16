@@ -82,9 +82,12 @@ def data():
     return pd.DataFrame(X, columns=[f"f{i}" for i in range(6)]), pd.Series(y)
 
 
-def recommend(model, data, monkeypatch=None, calls=None, **ablation):
+def recommend(model, data, monkeypatch=None, calls=None, legacy=False, **ablation):
     cfg = BETAConfig()
     cfg.aco.n_ants, cfg.aco.n_iterations = 5, 3      # small search: these are logic tests
+    if legacy:  # the rules before 2026-12-16, under which tests/data/default_regression.json was recorded
+        cfg.transfer.absent_eta, cfg.transfer.tie_break = "step_min", "row_order"
+        cfg.query_metafeatures = "non_test_v1"
     for k, v in ablation.items():
         cfg.override(f"ablation.{k}", v)
     if calls is not None:
@@ -138,9 +141,10 @@ def test_metafeature_similarity_does_not_use_the_encoder(model, data, monkeypatc
 
 
 def test_default_configuration_is_unchanged(model, data):
-    """Same pipeline, neighbours and score as the locked code (tests/data/default_regression.json)."""
+    """Same pipeline, neighbours and score as the locked code (tests/data/default_regression.json), with the earlier
+    transfer rules selected: the 2026-12-16 fixes are switches, so the earlier results stay reproducible."""
     expected = json.loads((ROOT / "tests/data/default_regression.json").read_text())
-    rec = recommend(model, data)
+    rec = recommend(model, data, legacy=True)
     assert rec.pipeline == expected["pipeline"] and rec.source == expected["source"]
     assert [d for d, _ in rec.neighbors] == expected["neighbors"]
     assert rec.score == pytest.approx(expected["score"], abs=1e-12)

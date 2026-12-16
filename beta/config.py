@@ -51,6 +51,13 @@ class TransferConfig:
     # "equal": the top H of each neighbour also keeps every pipeline whose score equals the H-th best score (a pipeline as
     #          good as one that is kept is not dropped by the order of the rows); "none": exactly the first H rows.
     top_h_ties: str = "equal"
+    # An operator that no transferred pipeline uses: "column" = the mean measured score of the reference pipelines with it on
+    # the retrieved neighbours' columns; "step_min" = the step's lowest observed value (before 2026-12-16: every absent
+    # option of a step got the same value).
+    absent_eta: str = "column"
+    # P_trans when several pipelines tie for the best score of a neighbour: "library_mean" = the higher mean score over the
+    # whole library; "row_order" = the first row of the reference set (before 2026-12-16).
+    tie_break: str = "library_mean"
 
 
 @dataclass
@@ -110,7 +117,7 @@ class BETAConfig:
     search_evaluator: str = "proxy"  # "proxy" | "autogluon"
     downstream_evaluator: str = "proxy"  # "proxy" | "autogluon"
     eval_metric: str = "accuracy"  # "accuracy" | "f1_macro"
-    query_metafeatures: str = "non_test"  # "non_test" (train + validation rows only) | "lookup" (full-dataset table)
+    query_metafeatures: str = "non_test"  # "non_test" (train + validation rows, 107 OpenML columns) | "non_test_v1" (the same rows, the computation before 2026-12-16) | "lookup" (full-dataset table)
     autogluon_time_limit: int = 300  # seconds for downstream AutoGluon fit (the final model scored on the test rows)
     select_time_limit: int = 60  # seconds for EACH of Eq. 14's two AutoGluon fits (P_search vs P_trans on the validation rows)
     seed: int = 42
