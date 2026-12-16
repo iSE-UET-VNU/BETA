@@ -230,17 +230,25 @@ combination of any 2 steps appears in block 1 alone. Each block uses every optio
 (`assets/twise/library_columns.json`; 849 columns because dataset 40685 is in the library twice) with BETA's
 own AutoGluon scorer at 60 s, one 75/25 split, seed 0.
 
-Level 1 is ready to use: `assets/twise/level1/` holds its matrix, its 36 pipelines and its similarity encoder,
-and `assets/twise/rows/block1.jsonl` holds the scoring rows the matrix was built from.
+Level 1 is ready to use: `assets/twise/level1_onehot/` holds its matrix, its 36 pipelines and its similarity
+encoder. It is block 1 with one pipeline replaced in place: `tw36_10` (every step none + PCA) became `tw36_oh`
+(every step none + one-hot, `assets/twise/onehot.json`), scored with the same scorer and settings. `tw36_10` is the
+only block-1 pipeline whose swap keeps every pair of options of any 2 steps covered (275/275). The scoring rows are
+`assets/twise/rows/block1.jsonl` and `assets/twise/rows/onehot.jsonl`; this rebuilds the matrix byte for byte:
+
+```bash
+python experiments/twise/build_matrix.py --level 1 --rows assets/twise/rows/block1.jsonl \
+    --onehot assets/twise/rows/onehot.jsonl --out assets/twise/level1_onehot
+```
 
 ```bash
 # BETA with the level-1 reference set on the 30 evaluation datasets (same IDS as above)
 python experiments/run_rq1.py --datasets $IDS --data-dir data/eval --seeds 0 1 2 3 4 --arms beta \
-    --kb assets/twise/level1 --out results/twise/level1_beta.jsonl
+    --kb assets/twise/level1_onehot --out results/twise/level1_beta.jsonl
 ```
 
 ```python
-model = BETA.from_pretrained(kb_dir="assets/twise/level1")
+model = BETA.from_pretrained(kb_dir="assets/twise/level1_onehot")
 ```
 
 Higher levels need blocks 2..L scored first. Each step is its own command and can run on other machines:

@@ -1,0 +1,6 @@
+{
+ "arm": "oh1",
+ "replaces": "tw36_10",
+ "pipeline": {"name": "tw36_oh", "imputation": "none", "scaling": "none", "encoding": "onehot", "outlier_removal": "none", "feature_selection": "none", "dimensionality_reduction": "none"},
+ "note": "The plain one-hot pipeline (every step none, encoding onehot), scored on the 848 library datasets with the same scorer and settings as block 1 (beta.evaluate.autogluon_score best_quality, IdentityFeatureGenerator, 60 s, seed 0, 75/25 split, at most 5,000 rows); rows in rows/onehot.jsonl. It replaces tw36_10 (every step none + PCA), the only block-1 pipeline whose swap keeps every pair of options of any 2 steps covered (275/275)."
+}

@@ -336,7 +336,7 @@ def main() -> None:
                         help="do not start a run this many minutes before a quiet window")
     parser.add_argument("--kb", type=Path, default=None,
                         help="reference set folder (performance_matrix.csv, reference_pipelines.json, similarity_encoder.pt), "
-                             "e.g. assets/twise/level1; default: assets/")
+                             "e.g. assets/twise/level1_onehot; default: assets/")
     parser.add_argument("--out", default="results/rq1.jsonl")
     parser.add_argument("--splits-dir", type=Path, default=None,
                         help="saved splits to reuse and check (default: <out folder>/splits)")

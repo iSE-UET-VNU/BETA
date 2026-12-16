@@ -70,7 +70,7 @@ class BETA:
     @classmethod
     def from_pretrained(cls, config: Optional[BETAConfig] = None, kb_dir: Optional[str] = None) -> "BETA":
         """kb_dir: a reference set folder with performance_matrix.csv, reference_pipelines.json and
-        similarity_encoder.pt (e.g. assets/twise/level1); default: the files in assets/."""
+        similarity_encoder.pt (e.g. assets/twise/level1_onehot); default: the files in assets/."""
         d = Path(kb_dir) if kb_dir else None
         matrix = d / "performance_matrix.csv" if d else DEFAULT_PERFORMANCE_MATRIX
         pipes = d / "reference_pipelines.json" if d else DEFAULT_REFERENCE_PIPELINES

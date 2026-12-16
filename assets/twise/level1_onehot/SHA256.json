@@ -1,15 +1,43 @@
 {
- "variant": "tw36oh",
+ "level": 1,
+ "blocks": [
+  1
+ ],
+ "time_limit": 60,
  "pipelines": 36,
- "replaced": "tw36_10",
- "pairs_2way": "275/275",
- "oh_scored": 788,
- "oh_missing": 60,
- "oh_best_or_tied_pct": 23.4,
- "oh_strictly_best_pct": 4.2,
- "oh_rank_median": 6.0,
- "oh_minus_others_best_mean": -0.03,
+ "datasets_with_rows_per_block": {
+  "1": 848
+ },
+ "missing": {},
+ "replaced_by_retry": {
+  "1": [
+   747,
+   813,
+   814,
+   882,
+   1353,
+   1366,
+   1370,
+   1371,
+   1376,
+   1465,
+   1567,
+   40744
+  ]
+ },
  "empty_cells_pct": 11.4,
+ "datasets_without_any_value": 1,
  "matrix": "9a11d85d624e701c28e0f02ab97f177f9b504b8dccf826659b2e312a93098510",
- "pipelines_json": "485e1490b7a9e9a41e31f47ca68172e5962bdbb02f89b141ecee8b1cc942a0eb"
+ "pipelines_json": "485e1490b7a9e9a41e31f47ca68172e5962bdbb02f89b141ecee8b1cc942a0eb",
+ "onehot": {
+  "replaces": "tw36_10",
+  "pipeline": "tw36_oh",
+  "datasets_with_rows": 848,
+  "scored": 789,
+  "replaced_by_retry": []
+ },
+ "encoder": "7f6946a0010679ca2c3365f288e146aa84aea90edf027f7a34aa338e57df93d1",
+ "encoder_seed": 42,
+ "library": 838,
+ "encoder_trained_on": "Kaggle CPU, 332 s, the steps of experiments/twise/train_encoder.py; not checked whether a retrain on another machine gives the same bytes"
 }

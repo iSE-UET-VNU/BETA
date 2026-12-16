@@ -1,4 +1,5 @@
-"""The t-wise reference set (assets/twise): the 180-pipeline design, the library columns, the shipped level-1 reference set,
+"""The t-wise reference set (assets/twise): the 180-pipeline design, the library columns, the shipped level-1 reference set
+(block 1 with tw36_10 replaced by the plain one-hot pipeline),
 and the scripts that score the pipelines, build a level's matrix and train its encoder (experiments/twise)."""
 import collections
 import hashlib
@@ -17,7 +18,7 @@ from beta.config import OPERATORS
 
 ROOT = Path(__file__).resolve().parent.parent
 TWISE = ROOT / "assets" / "twise"
-L1 = TWISE / "level1"
+L1 = TWISE / "level1_onehot"
 sys.path.insert(0, str(ROOT / "experiments" / "twise"))
 import build_matrix  # noqa: E402
 import score_pipelines  # noqa: E402
@@ -28,6 +29,9 @@ PIPES, BLOCKS = DESIGN["pipelines"], DESIGN["blocks"]
 STEPS = list(OPERATORS)
 COLS = json.loads((TWISE / "library_columns.json").read_text())["columns"]
 IDS = list(dict.fromkeys(int(c.removeprefix("D_").split(".")[0]) for c in COLS))
+ONEHOT = json.loads((TWISE / "onehot.json").read_text())
+L1_PIPES = [ONEHOT["pipeline"] if p["name"] == ONEHOT["replaces"] else p for p in PIPES[:36]]
+L1_NAMES = [p["name"] for p in L1_PIPES]
 sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()  # noqa: E731
 
 
@@ -65,20 +69,23 @@ def test_library_columns_hold_848_datasets_and_no_copy():
     assert not set(IDS) & copies
 
 
-def test_level1_assets_are_block_1_and_match_their_checksums():
+def test_level1_assets_are_block_1_with_one_hot_and_match_their_checksums():
     s = json.loads((L1 / "SHA256.json").read_text())
     assert sha(L1 / "performance_matrix.csv") == s["matrix"] and sha(L1 / "reference_pipelines.json") == s["pipelines_json"]
     assert sha(L1 / "similarity_encoder.pt") == s["encoder"]
-    assert json.loads((L1 / "reference_pipelines.json").read_text()) == PIPES[:36]
+    assert ONEHOT["replaces"] == "tw36_10" and ONEHOT["pipeline"]["name"] == "tw36_oh"
+    assert json.loads((L1 / "reference_pipelines.json").read_text()) == L1_PIPES
     m = pd.read_csv(L1 / "performance_matrix.csv", index_col=0)
-    assert list(m.index) == BLOCKS[0] and list(m.columns) == COLS
+    assert list(m.index) == L1_NAMES and list(m.columns) == COLS
+    got, need = _cover(L1_PIPES, 2)
+    assert got == need, f"level 1 with one-hot: {got}/{need} two-step option combinations"
 
 
 def test_beta_loads_the_level1_reference_set():
     model = BETA.from_pretrained(kb_dir=L1)
     assert len(model.pipeline_configs) == 36
     assert model.library.metafeatures.shape[0] == 838
-    assert set(model.library.performance_matrix.index) == set(BLOCKS[0])
+    assert set(model.library.performance_matrix.index) == set(L1_NAMES)
 
 
 @pytest.mark.parametrize("block", [1, 2, 3, 4, 5])
@@ -176,7 +183,23 @@ def test_train_encoder_checks_its_inputs_and_records_the_encoder(tmp_path, monke
 
 
 def test_shipped_rows_rebuild_the_level1_matrix_byte_for_byte(tmp_path):
-    s = build_matrix.build([TWISE / "rows" / "block1.jsonl"], 1, 60, tmp_path / "out")
-    assert (tmp_path / "out" / "performance_matrix.csv").read_bytes() == (L1 / "performance_matrix.csv").read_bytes()
+    s = build_matrix.build([TWISE / "rows" / "block1.jsonl"], 1, 60, tmp_path / "out", onehot_rows=[TWISE / "rows" / "onehot.jsonl"])
+    for f in ("performance_matrix.csv", "reference_pipelines.json"):
+        assert (tmp_path / "out" / f).read_bytes() == (L1 / f).read_bytes(), f
     assert s["matrix"] == json.loads((L1 / "SHA256.json").read_text())["matrix"]
+    assert s["onehot"] == {"replaces": "tw36_10", "pipeline": "tw36_oh", "datasets_with_rows": 848, "scored": 789, "replaced_by_retry": []}
     assert s["replaced_by_retry"] == {1: [747, 813, 814, 882, 1353, 1366, 1370, 1371, 1376, 1465, 1567, 40744]}
+
+
+def test_one_hot_rows_must_cover_the_library(tmp_path):
+    rows = (TWISE / "rows" / "onehot.jsonl").read_text().splitlines()
+    (tmp_path / "oh.jsonl").write_text("\n".join(rows[:-1]) + "\n")
+    with pytest.raises(SystemExit, match="onehot"):
+        build_matrix.build([TWISE / "rows" / "block1.jsonl"], 1, 60, tmp_path / "out", onehot_rows=[tmp_path / "oh.jsonl"])
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_swap_that_loses_a_two_step_pair_is_refused():
+    spec = {**ONEHOT, "replaces": "tw36_00"}
+    with pytest.raises(AssertionError, match="2-way pairs lost"):
+        build_matrix.swap_in(PIPES[:36], spec)
