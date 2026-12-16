@@ -1,0 +1,15 @@
+{
+ "variant": "tw36oh",
+ "pipelines": 36,
+ "replaced": "tw36_10",
+ "pairs_2way": "275/275",
+ "oh_scored": 788,
+ "oh_missing": 60,
+ "oh_best_or_tied_pct": 23.4,
+ "oh_strictly_best_pct": 4.2,
+ "oh_rank_median": 6.0,
+ "oh_minus_others_best_mean": -0.03,
+ "empty_cells_pct": 11.4,
+ "matrix": "9a11d85d624e701c28e0f02ab97f177f9b504b8dccf826659b2e312a93098510",
+ "pipelines_json": "485e1490b7a9e9a41e31f47ca68172e5962bdbb02f89b141ecee8b1cc942a0eb"
+}
