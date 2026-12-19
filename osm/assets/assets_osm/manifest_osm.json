@@ -1,0 +1,10 @@
+{
+ "tw36osm": {
+  "library": 832,
+  "matrix_sha256": "9a11d85d624e701c28e0f02ab97f177f9b504b8dccf826659b2e312a93098510",
+  "metafeatures_sha256": "165ef448e4bc69496e25dda77d8290000f8ccb824a0badd54c8d397e344d689f",
+  "encoder_sha256": "449fbdda6089cf08b998b5dfd6c8ca5eafee44b4a69b7a2706406525614234d8",
+  "metafeatures_py_sha256": "ef649ecdbbe44fbb0936ec174a52563bffe9fbeabed9079e00d658174ef4f42d",
+  "built": "2026-12-19 02:46:37"
+ }
+}
